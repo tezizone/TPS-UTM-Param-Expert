@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TPS-UTM-Param Expert — Two-Origin SDK Demonstration (Landing Page)</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; line-height: 1.5; }
+      .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 20px; }
+      .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; }
+      h1 { margin: 0 0 8px; font-size: 20px; }
+      h2 { margin: 0 0 10px; font-size: 15px; }
+      .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      button { padding: 8px 14px; font-size: 13px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+      button.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+      button.danger { color: #b91c1c; border-color: #fecaca; }
+      code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+      pre { background: #f1f5f9; padding: 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0 0; }
+      iframe { width: 100%; height: 240px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+      .muted { color: #64748b; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <h1>Local Two-Origin SDK Demonstration — Origin A (Landing Page)</h1>
+        <p class="muted">
+          Tests <code>/sdk/v1/tps-utm.min.js</code> with <code>data-src</code> pre-navigation promotion,
+          dynamic iframe insertion via bounded MutationObserver, consent-gated touch persistence, and SPA reinitialization.
+          No external network collection occurs before consent.
+        </p>
+        <div class="row" style="margin-top:12px;">
+          <button class="primary" id="btn-grant" type="button">Grant Consent</button>
+          <button class="danger" id="btn-revoke" type="button">Revoke Consent &amp; Clear Storage</button>
+          <button id="btn-dynamic" type="button">Insert Dynamic Iframe</button>
+          <button id="btn-reinit" type="button">Trigger SPA Reinit</button>
+        </div>
+        <p class="muted" style="margin-top:10px;">
+          Current Landing URL: <code id="current-url"></code>
+        </p>
+      </div>
+
+      <div class="card">
+        <h2>Iframe #1 — <code>data-src</code> Pre-Navigation Target (<code>#demo-lead-frame</code>)</h2>
+        <p class="muted">Uses <code>data-src</code> so the SDK merges UTMs before the iframe's first navigation.</p>
+        <iframe id="demo-lead-frame" data-src="" title="Demo Lead Form"></iframe>
+      </div>
+
+      <div class="card" id="dynamic-container">
+        <h2>Iframe #2 — Dynamically Inserted Target (<code>#demo-dynamic-frame</code>)</h2>
+        <p class="muted">Click "Insert Dynamic Iframe" above to verify bounded MutationObserver handling.</p>
+      </div>
+
+      <div class="card">
+        <h2>Consent, Persisted Touches &amp; SDK Event Stream</h2>
+        <pre id="sdk-status">Initializing SDK...</pre>
+      </div>
+    </div>
+
+    <script src="/sdk/v1/tps-utm.min.js"></script>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        // Optional second origin via ?iframe_origin=http://127.0.0.1:3000 for genuine cross-origin test
+        var iframeOrigin = params.get('iframe_origin') || window.location.origin;
+        var formUrl = iframeOrigin + '/demo-fixtures/iframe-form.html?form_id=demo_42#lead-start';
+
+        document.getElementById('current-url').textContent = window.location.href;
+        document.getElementById('demo-lead-frame').setAttribute('data-src', formUrl);
+
+        var events = [];
+        var sdk = window.TPSUtmSDK.create({
+          projectKey: 'pk_demo_fixture',
+          consentRequired: true,
+          consentGranted: false,
+          iframes: [
+            { id: 'demo-lead-frame', originalSrc: formUrl, approvedOrigins: [iframeOrigin] },
+            { id: 'demo-dynamic-frame', originalSrc: formUrl, approvedOrigins: [iframeOrigin] }
+          ],
+          persistence: { enabled: true, firstTouchTtlDays: 30, lastTouchTtlDays: 30 },
+          observer: { enabled: true, maxMutations: 50, timeoutMs: 20000 },
+          telemetry: { enabled: false }
+        });
+
+        function renderState() {
+          document.getElementById('sdk-status').textContent = JSON.stringify({
+            sdkVersion: sdk.version,
+            consent: sdk.getConsentState(),
+            storedTouches: sdk.getStoredTouches(),
+            recentEvents: events.slice(-8)
+          }, null, 2);
+        }
+
+        sdk.onEvent(function (evt) {
+          events.push(evt);
+          renderState();
+        });
+
+        sdk.init();
+        renderState();
+
+        document.getElementById('btn-grant').addEventListener('click', function () {
+          sdk.setConsent(true);
+          renderState();
+        });
+        document.getElementById('btn-revoke').addEventListener('click', function () {
+          sdk.setConsent(false);
+          renderState();
+        });
+        document.getElementById('btn-reinit').addEventListener('click', function () {
+          sdk.reinit();
+          renderState();
+        });
+        document.getElementById('btn-dynamic').addEventListener('click', function () {
+          if (document.getElementById('demo-dynamic-frame')) return;
+          var frame = document.createElement('iframe');
+          frame.id = 'demo-dynamic-frame';
+          frame.title = 'Dynamic Demo Form';
+          frame.setAttribute('data-src', formUrl);
+          document.getElementById('dynamic-container').appendChild(frame);
+        });
+      })();
+    </script>
+  </body>
+</html>

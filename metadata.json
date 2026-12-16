@@ -1,0 +1,6 @@
+{
+  "name": "TPS-UTM Spec Insights",
+  "description": "Interactive specification analyzer and engineering insights dashboard for TPS-UTM-Param Expert batch development prompts.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

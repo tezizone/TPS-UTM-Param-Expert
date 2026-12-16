@@ -1,0 +1,78 @@
+name: Batch 12 CI — Static Analysis, Security Guards, Full QA Suite & Release Packaging
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  verify-and-package:
+    name: TypeScript Lint, Security Guards, Batch 01-12 QA & Release Package
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: Static type check (TypeScript)
+        run: npm run lint
+
+      - name: Verify production security config locks
+        run: |
+          node -e "import('./src/server/config/env.ts').then(m => {
+            const mustFail = [
+              { APP_ENV: 'production', DEMO_PROFILE_ENABLED: 'true' },
+              { APP_ENV: 'production', ALLOW_UNSIGNED_UPDATES: 'true' },
+              { APP_ENV: 'production', WORKER_ALLOWED_TEST_ORIGINS: 'http://localhost:3999' },
+            ];
+            for (const cfg of mustFail) {
+              let threw = false;
+              try { m.validateEnvironmentConfig(cfg); } catch { threw = true; }
+              if (!threw) { console.error('FAIL: Production accepted unsafe config', cfg); process.exit(1); }
+            }
+            console.log('PASS: Production rejected demo mode, unsigned updates, and test origins');
+          })"
+
+      - name: Run full Batch 01-12 test suite
+        run: npm test
+
+      - name: Build production frontend bundle
+        run: npm run build
+
+      - name: Build and verify secret-free release package + SHA-256 manifest
+        run: npm run package:release
+
+      - name: Upload release verification artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: tps-utm-param-expert-v1.0.0-release
+          path: |
+            release/release-manifest.json
+            release/SHA256SUMS.txt
+            release/tps-utm-param-expert-v1.0.0.tar.gz
+
+  # Target PHP/Laravel + MySQL/InnoDB CI job (activate when deploying to a PHP 8.3+ / MySQL 8 host)
+  # php-mysql-verification:
+  #   runs-on: ubuntu-latest
+  #   services:
+  #     mysql:
+  #       image: mysql:8.0
+  #       env:
+  #         MYSQL_ROOT_PASSWORD: test_root_password
+  #         MYSQL_DATABASE: tps_utm_expert_test
+  #       ports:
+  #         - 3306:3306
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - uses: shivammathur/setup-php@v2
+  #       with:
+  #         php-version: '8.3'
+  #         extensions: pdo_mysql, mbstring, openssl, json
+  #     - run: php php/tests/run_utm_fixtures.php

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TPS-UTM-Param Expert — Sample Embedded Form Fixture (Origin B)</title>
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; margin: 0; padding: 16px; background: #ffffff; color: #0f172a; font-size: 13px; }
+      h1 { margin: 0 0 6px; font-size: 15px; }
+      .muted { color: #64748b; font-size: 12px; margin: 0 0 12px; }
+      table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+      th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-family: ui-monospace, monospace; font-size: 12px; }
+      form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      input { padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 12px; }
+      button { padding: 6px 12px; border-radius: 6px; border: 0; background: #0f172a; color: #fff; font-size: 12px; cursor: pointer; }
+      #receipt { margin-top: 8px; color: #047857; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>Sample Embedded Form Fixture (Origin B)</h1>
+    <p class="muted">Observed iframe URL: <code id="observed-url"></code></p>
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Observed Value</th></tr>
+      </thead>
+      <tbody id="param-rows"></tbody>
+    </table>
+    <form id="sample-form">
+      <input type="text" name="synthetic_name" placeholder="Synthetic Lead Name" value="Test Visitor" required />
+      <input type="email" name="synthetic_email" placeholder="synthetic@example.invalid" value="synthetic@example.invalid" required />
+      <button type="submit">Simulate Local Submit (No External Send)</button>
+    </form>
+    <div id="receipt"></div>
+    <script>
+      (function () {
+        document.getElementById('observed-url').textContent = window.location.href;
+        var tbody = document.getElementById('param-rows');
+        var params = new URLSearchParams(window.location.search);
+        var entries = Array.from(params.entries());
+        if (entries.length === 0) {
+          var tr = document.createElement('tr');
+          var td = document.createElement('td');
+          td.colSpan = 2;
+          td.textContent = 'No query parameters received.';
+          tr.appendChild(td);
+          tbody.appendChild(tr);
+        } else {
+          entries.forEach(function (pair) {
+            var tr = document.createElement('tr');
+            var k = document.createElement('td');
+            var v = document.createElement('td');
+            k.textContent = pair[0];
+            v.textContent = pair[1];
+            tr.appendChild(k);
+            tr.appendChild(v);
+            tbody.appendChild(tr);
+          });
+        }
+        document.getElementById('sample-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          document.getElementById('receipt').textContent =
+            'Synthetic local receipt recorded in-page (no external network call). Hash preserved: ' +
+            (window.location.hash || 'none');
+        });
+      })();
+    </script>
+  </body>
+</html>

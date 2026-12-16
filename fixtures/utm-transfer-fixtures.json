@@ -1,0 +1,193 @@
+{
+  "schema_version": "1.0.0",
+  "description": "Shared deterministic UTM transfer fixtures for PHP and TypeScript semantic parity verification.",
+  "fixtures": [
+    {
+      "id": "direct-visit-unchanged",
+      "name": "Direct visit with no UTMs leaves iframe SRC unchanged",
+      "input": {
+        "landingUrl": "https://landing.example.com/pricing",
+        "iframeSrc": "https://forms.example.net/embed/lead?form_id=42#step-1",
+        "approvedOrigins": ["https://forms.example.net"]
+      },
+      "expected": {
+        "status": "unchanged_no_approved_keys",
+        "outputUrl": "https://forms.example.net/embed/lead?form_id=42#step-1",
+        "mutated": false,
+        "appliedParams": {}
+      }
+    },
+    {
+      "id": "standard-utms-preserve-query-and-fragment",
+      "name": "Transfers standard UTMs while preserving existing query parameters and fragment",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=google&utm_medium=cpc&utm_campaign=spring_launch&ignore_me=99",
+        "iframeSrc": "https://forms.example.net/widget?theme=light&lang=en#book-demo",
+        "approvedOrigins": ["https://forms.example.net"]
+      },
+      "expected": {
+        "status": "transformed",
+        "outputUrl": "https://forms.example.net/widget?theme=light&lang=en&utm_source=google&utm_medium=cpc&utm_campaign=spring_launch#book-demo",
+        "mutated": true,
+        "appliedParams": {
+          "utm_source": "google",
+          "utm_medium": "cpc",
+          "utm_campaign": "spring_launch"
+        }
+      }
+    },
+    {
+      "id": "duplicate-and-blank-keys-first-nonempty-wins",
+      "name": "Skips blank values, incoming first nonempty approved value wins, removes conflicting duplicates",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=&utm_source=linkedin&utm_source=facebook&utm_medium=%20%20&utm_campaign=q1",
+        "iframeSrc": "https://forms.example.net/lead?utm_source=old_default&utm_source=older&ref=home",
+        "approvedOrigins": ["https://forms.example.net"]
+      },
+      "expected": {
+        "status": "transformed",
+        "outputUrl": "https://forms.example.net/lead?ref=home&utm_source=linkedin&utm_campaign=q1",
+        "mutated": true,
+        "appliedParams": {
+          "utm_source": "linkedin",
+          "utm_campaign": "q1"
+        },
+        "skippedBlankKeys": ["utm_source", "utm_medium"],
+        "removedDuplicateKeys": ["utm_source"]
+      }
+    },
+    {
+      "id": "percent-encoding-and-special-chars",
+      "name": "Preserves special characters and spaces with deterministic RFC-3986 encoding",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=newsletter&utm_content=hero+cta+%26+offer&utm_term=delhi%20enterprise",
+        "iframeSrc": "https://forms.example.net/signup?plan=pro",
+        "approvedOrigins": ["https://forms.example.net"]
+      },
+      "expected": {
+        "status": "transformed",
+        "outputUrl": "https://forms.example.net/signup?plan=pro&utm_source=newsletter&utm_content=hero%20cta%20%26%20offer&utm_term=delhi%20enterprise",
+        "mutated": true,
+        "appliedParams": {
+          "utm_source": "newsletter",
+          "utm_content": "hero cta & offer",
+          "utm_term": "delhi enterprise"
+        }
+      }
+    },
+    {
+      "id": "relative-iframe-url-resolution",
+      "name": "Resolves relative iframe SRC against parent landing URL",
+      "input": {
+        "landingUrl": "https://landing.example.com/campaigns/india/?utm_source=bing&gclid=SYNTH_123",
+        "iframeSrc": "../embedded/form.html?v=2#top",
+        "approvedOrigins": ["https://landing.example.com"],
+        "rules": {
+          "approvedClickIds": ["gclid"]
+        }
+      },
+      "expected": {
+        "status": "transformed",
+        "outputUrl": "https://landing.example.com/campaigns/embedded/form.html?v=2&utm_source=bing&gclid=SYNTH_123#top",
+        "mutated": true,
+        "appliedParams": {
+          "utm_source": "bing",
+          "gclid": "SYNTH_123"
+        }
+      }
+    },
+    {
+      "id": "custom-allowlisted-key",
+      "name": "Transfers explicitly allowlisted custom tracking keys only",
+      "input": {
+        "landingUrl": "https://landing.example.com/?partner_id=tz_01&blocked_secret=no&utm_source=meta",
+        "iframeSrc": "https://forms.example.net/contact",
+        "approvedOrigins": ["https://forms.example.net"],
+        "rules": {
+          "customAllowlistKeys": ["partner_id"]
+        }
+      },
+      "expected": {
+        "status": "transformed",
+        "outputUrl": "https://forms.example.net/contact?partner_id=tz_01&utm_source=meta",
+        "mutated": true,
+        "appliedParams": {
+          "partner_id": "tz_01",
+          "utm_source": "meta"
+        }
+      }
+    },
+    {
+      "id": "unsafe-javascript-scheme-rejected",
+      "name": "Rejects unsafe javascript: iframe SRC scheme",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=google",
+        "iframeSrc": "javascript:alert(1)"
+      },
+      "expected": {
+        "status": "rejected_unsafe_scheme",
+        "mutated": false
+      }
+    },
+    {
+      "id": "unsafe-data-scheme-rejected",
+      "name": "Rejects unsafe data: iframe SRC scheme",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=google",
+        "iframeSrc": "data:text/html,<script>alert(1)</script>"
+      },
+      "expected": {
+        "status": "rejected_unsafe_scheme",
+        "mutated": false
+      }
+    },
+    {
+      "id": "unapproved-origin-rejected",
+      "name": "Rejects destination origin not present in approved origins allowlist",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=google",
+        "iframeSrc": "https://evil-unapproved.example.org/form",
+        "approvedOrigins": ["https://forms.example.net"]
+      },
+      "expected": {
+        "status": "rejected_origin_not_approved",
+        "mutated": false
+      }
+    },
+    {
+      "id": "signed-url-protected-by-default",
+      "name": "Detects signed URL parameters and avoids mutation by default",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=google&utm_campaign=signed_test",
+        "iframeSrc": "https://forms.example.net/secure?form=9&X-Amz-Signature=abcdef123456#section",
+        "approvedOrigins": ["https://forms.example.net"]
+      },
+      "expected": {
+        "status": "skipped_signed_url",
+        "outputUrl": "https://forms.example.net/secure?form=9&X-Amz-Signature=abcdef123456#section",
+        "mutated": false,
+        "signedUrlIndicators": ["x-amz-signature"]
+      }
+    },
+    {
+      "id": "signed-url-explicitly-permitted",
+      "name": "Allows mutation of signed URL only when explicitly enabled in project rules",
+      "input": {
+        "landingUrl": "https://landing.example.com/?utm_source=google",
+        "iframeSrc": "https://forms.example.net/secure?form=9&signature=abc123",
+        "approvedOrigins": ["https://forms.example.net"],
+        "rules": {
+          "allowSignedUrlMutation": true
+        }
+      },
+      "expected": {
+        "status": "transformed",
+        "outputUrl": "https://forms.example.net/secure?form=9&signature=abc123&utm_source=google",
+        "mutated": true,
+        "appliedParams": {
+          "utm_source": "google"
+        }
+      }
+    }
+  ]
+}

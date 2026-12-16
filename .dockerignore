@@ -1,0 +1,14 @@
+node_modules
+dist
+release
+data
+.git
+.env
+.env.*
+!.env.example
+*.log
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+127.0.0.1*
+.aistudio
