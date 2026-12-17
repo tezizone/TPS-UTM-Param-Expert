@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
+  BookOpen,
   Bot,
   ChevronLeft,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   History,
   Info,
   LayoutDashboard,
+  LifeBuoy,
   Link2,
   LogOut,
   Menu,
@@ -48,6 +50,7 @@ import { IntegrationsView } from './components/IntegrationsView';
 import { ReportsView } from './components/ReportsView';
 import { AiAssistantView } from './components/AiAssistantView';
 import { OperationsView } from './components/OperationsView';
+import { HelpGuideView, KnowledgeBaseView } from './components/HelpKnowledgeBaseView';
 
 type NavKey =
   | 'dashboard'
@@ -63,6 +66,8 @@ type NavKey =
   | 'administration'
   | 'profile'
   | 'settings'
+  | 'help'
+  | 'knowledge_base'
   | 'about'
   | 'spec_insights';
 
@@ -131,6 +136,8 @@ const NAV_ENTRIES: readonly NavEntry[] = [
   { id: 'spec_insights', label: 'Spec Insights', icon: FileSearch, group: 'core' },
   { id: 'profile', label: 'Profile', icon: User, group: 'account' },
   { id: 'settings', label: 'Settings', icon: Settings, group: 'account' },
+  { id: 'help', label: 'Help', icon: LifeBuoy, group: 'account' },
+  { id: 'knowledge_base', label: 'Knowledge Base', icon: BookOpen, group: 'account' },
   { id: 'about', label: 'About', icon: Info, group: 'account' },
 ];
 
@@ -582,6 +589,19 @@ export default function App() {
               me={me}
               creds={creds}
               onUpdated={() => fetchMe(sessionToken, csrfToken!)}
+            />
+          )}
+
+          {activeNav === 'help' && (
+            <HelpGuideView
+              me={me}
+              onNavigate={(tab) => setActiveNav(tab as NavKey)}
+            />
+          )}
+
+          {activeNav === 'knowledge_base' && (
+            <KnowledgeBaseView
+              onNavigate={(tab) => setActiveNav(tab as NavKey)}
             />
           )}
 

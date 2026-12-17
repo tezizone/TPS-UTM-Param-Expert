@@ -15,7 +15,8 @@
 ## 2. Tracking SDK Installation (HTML / PHP Pages)
 Paste the snippet generated in **Campaigns & UTM Builder -> Website Tracking SDK** before `</body>`:
 - Use `data-src` on iframes when possible so the SDK sets `src` before the initial frame request fires.
-- If consent gating is enabled on your project, grant consent via `window.TPSUtm.grantConsent()` after your consent banner accepts; revoke via `window.TPSUtm.revokeConsent()`.
+- If consent gating is enabled on your project, grant consent via `window.TPSUtmSDK.setConsent(true)` after your consent banner accepts; revoke via `window.TPSUtmSDK.setConsent(false)`.
+- For step-by-step operator walkthroughs and copyable/testable samples, open the **Help** and **Knowledge Base** tabs in the admin sidebar or read `docs/HELP_AND_KNOWLEDGE_BASE.md`.
 
 ## 3. SMTP & Multi-Factor Verification
 - **Configure SMTP (`Settings -> Configure SMTP`)**: Supports Gmail, Outlook/Microsoft 365, Amazon SES, SendGrid, Mailgun, Postmark, Zoho Mail, and Custom SMTP. Passwords are encrypted at rest with AES-256-GCM.
