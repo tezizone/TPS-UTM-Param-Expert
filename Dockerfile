@@ -4,7 +4,7 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
 
-COPY package.json bun.lock* ./
+COPY package.json package-lock.json* bun.lock* ./
 RUN npm ci --ignore-scripts || npm install --ignore-scripts
 
 COPY tsconfig.json vite.config.ts index.html ./

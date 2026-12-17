@@ -75,6 +75,7 @@ const RELEASE_ALLOWED_ROOTS = [
   'server.ts',
   'index.html',
   'package.json',
+  'package-lock.json',
   'bun.lock',
   'tsconfig.json',
   'vite.config.ts',
